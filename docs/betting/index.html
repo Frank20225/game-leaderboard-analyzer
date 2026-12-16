@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>96強競猜滾動勝率秒算器 — Valkyrie Cup Betting Calculator</title>
+<style>
+  :root {
+    --bg: #0b1120; --panel: #131c31; --panel2: #1a2642; --border: #273552;
+    --text: #e2e8f0; --muted: #94a3b8; --accent: #38bdf8;
+    --red: #f43f5e; --blue: #3b82f6; --ok: #22c55e; --warn: #f59e0b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Microsoft JhengHei", system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+  .wrap { max-width: 820px; margin: 0 auto; padding: 14px 12px 48px; }
+  .top-nav { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .top-nav a { color: var(--accent); text-decoration: none; font-size: 0.88rem; border: 1px solid var(--border); padding: 5px 10px; border-radius: 8px; background: var(--panel); }
+  h1 { font-size: 1.25rem; margin: 0 0 4px; color: #f8fafc; }
+  .sub { color: var(--muted); font-size: 0.83rem; margin-bottom: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; overflow-x: auto; }
+  .tab-btn { flex: 1; min-width: 110px; padding: 9px 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--panel); color: var(--muted); font-weight: 700; cursor: pointer; font-size: 0.9rem; }
+  .tab-btn.active { background: var(--accent); color: #0b1120; border-color: var(--accent); }
+  .grp-pills { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .pill { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--panel2); color: var(--text); font-size: 0.82rem; cursor: pointer; font-weight: 600; }
+  .pill.active { background: var(--accent); color: #0b1120; border-color: var(--accent); }
+  .vs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 600px) { .vs-grid { grid-template-columns: 1fr; } }
+  .side-box { border-radius: 10px; padding: 11px; border: 1px solid var(--border); }
+  .side-red { background: rgba(244, 63, 94, 0.08); border-color: rgba(244, 63, 94, 0.38); }
+  .side-blue { background: rgba(59, 130, 246, 0.08); border-color: rgba(59, 130, 246, 0.38); }
+  label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+  select, input { width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: #f8fafc; font-size: 0.95rem; }
+  .team-meta { font-size: 0.8rem; color: var(--muted); margin-top: 7px; line-height: 1.45; }
+  .afk-badge { display: inline-block; background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.5); padding: 2px 7px; border-radius: 6px; font-size: 0.76rem; font-weight: 700; margin-top: 4px; }
+  .ctrl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .prob-bar { height: 22px; border-radius: 999px; overflow: hidden; display: flex; margin: 10px 0; background: #1e293b; font-size: 0.8rem; font-weight: 700; }
+  .prob-r { background: linear-gradient(90deg, #e11d48, #fb7185); color: #fff; display: flex; align-items: center; justify-content: center; }
+  .prob-b { background: linear-gradient(90deg, #60a5fa, #2563eb); color: #fff; display: flex; align-items: center; justify-content: center; }
+  .rec-box { border-radius: 10px; padding: 12px 14px; margin-top: 10px; border: 1px solid var(--border); background: var(--panel2); }
+  .rec-ok { border-color: rgba(34, 197, 94, 0.55); background: rgba(34, 197, 94, 0.1); }
+  .rec-skip { border-color: rgba(148, 163, 184, 0.35); }
+  .big-bet { font-size: 1.35rem; font-weight: 800; color: #4ade80; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+  th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { color: var(--muted); font-size: 0.78rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top-nav">
+    <a href="../index.html">← 返回戰報總覽</a>
+    <span style="font-size:0.78rem;color:var(--muted)">戰力更新：2026-12-16 22:42（累積 265 場賽果）</span>
+  </div>
+  <h1>🎯 96強競猜滾動勝率秒算器</h1>
+  <div class="sub">內建 10 期預賽底子 ＋ 每輪滾動對戰 Elo ＋ 小組三輪累積小分與棄賽雷達（手機離線秒算、0 Token）</div>
+
+  <div class="tabs">
+    <button class="tab-btn active" id="tabBtnCalc" onclick="switchTab('calc')">🧮 單場對決秒算</button>
+    <button class="tab-btn" id="tabBtnRank" onclick="switchTab('rank')">🏆 96強滾動戰力榜</button>
+  </div>
+
+  <div id="paneCalc">
+    <div class="card">
+      <div class="grp-pills" id="grpFilterBar">
+        <span style="font-size:0.82rem;color:var(--muted);align-self:center">快速篩選組別：</span>
+        <button class="pill active" data-g="ALL">全部 (96隊)</button>
+        <button class="pill" data-g="A">A 組</button>
+        <button class="pill" data-g="B">B 組</button>
+        <button class="pill" data-g="C">C 組</button>
+        <button class="pill" data-g="D">D 組</button>
+      </div>
+
+      <div class="vs-grid">
+        <div class="side-box side-red">
+          <label style="color:#fda4af">🔴 紅方戰隊（點選或搜尋預賽排名）</label>
+          <select id="selRed"></select>
+          <div style="margin-top:8px">
+            <label>紅方當前賠率（輸入一邊自動推算另一邊）</label>
+            <input type="number" id="inpRedOdds" step="0.01" min="1.25" max="5.00" value="2.00">
+          </div>
+          <div class="team-meta" id="metaRed"></div>
+        </div>
+
+        <div class="side-box side-blue">
+          <label style="color:#93c5fd">🔵 藍方戰隊（點選或搜尋預賽排名）</label>
+          <select id="selBlue"></select>
+          <div style="margin-top:8px">
+            <label>藍方當前賠率（收盤區間 1.25 ~ 5.00）</label>
+            <input type="number" id="inpBlueOdds" step="0.01" min="1.25" max="5.00" value="2.00">
+          </div>
+          <div class="team-meta" id="metaBlue"></div>
+        </div>
+      </div>
+
+      <div class="ctrl-grid">
+        <div>
+          <label>💰 目前持有勳章數</label>
+          <input type="number" id="inpBankroll" min="1" max="50000" value="374">
+        </div>
+        <div>
+          <label>🛡️ 下注策略模式</label>
+          <select id="selStrategy">
+            <option value="safe">🛡️ 保本穩健（高勝率優先）</option>
+            <option value="kelly">⚖️ 均衡複利（1/4 凱利）</option>
+            <option value="value">🔥 高價值抓錯價（高賠黑馬）</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="resultCard">
+      <div style="display:flex;justify-content:space-between;font-size:0.88rem;font-weight:700">
+        <span id="lblRedProb" style="color:#fda4af">紅方 50.0%</span>
+        <span id="lblBlueProb" style="color:#93c5fd">藍方 50.0%</span>
+      </div>
+      <div class="prob-bar">
+        <div class="prob-r" id="barRed" style="width:50%">50%</div>
+        <div class="prob-b" id="barBlue" style="width:50%">50%</div>
+      </div>
+      <div id="evCompareLine" style="font-size:0.84rem;color:var(--muted);text-align:center"></div>
+      <div id="recBox" class="rec-box rec-skip"></div>
+    </div>
+  </div>
+
+  <div id="paneRank" style="display:none">
+    <div class="card">
+      <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+        <input type="search" id="rankSearch" placeholder="🔍 搜尋排名、隊名或組別..." style="flex:1;min-width:180px">
+        <select id="rankGrpSel" style="width:120px">
+          <option value="ALL">全部組別</option>
+          <option value="A">A 組</option>
+          <option value="B">B 組</option>
+          <option value="C">C 組</option>
+          <option value="D">D 組</option>
+        </select>
+      </div>
+      <div style="overflow-x:auto">
+        <table id="standingsTbl"></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = {"updated_at": "2026-12-16 22:42", "total_matches": 265, "default_bankroll": 374, "teams": [{"r": 1, "n": "Encore.NT", "g": "A", "qs": 157, "occs": ["德魯伊", "補師", "詩人", "法師", "賢者", "騎士", "武僧", "流氓"], "lg": 3.7053, "elo": 2144, "rec": "5W-1L", "pts": 29, "mpts": 30, "dpts": null, "afk": false, "afkr": ""}, {"r": 2, "n": "DR.Esports", "g": "B", "qs": 146, "occs": ["詩人", "煉金", "法師", "法師", "補師", "騎士", "武僧", "騎士"], "lg": 3.2298, "elo": 2061, "rec": "6W-0L", "pts": 28, "mpts": 30, "dpts": 13, "afk": false, "afkr": ""}, {"r": 3, "n": "FUNO", "g": "C", "qs": 145, "occs": ["法師", "詩人", "詩人", "德魯伊", "流氓", "騎士", "刺客", "補師"], "lg": 2.9884, "elo": 2019, "rec": "6W-0L", "pts": 26, "mpts": 30, "dpts": 12, "afk": false, "afkr": ""}, {"r": 4, "n": "ติ๋ม", "g": "D", "qs": 143, "occs": ["武僧", "賢者", "法師", "德魯伊", "詩人", "補師", "舞孃", "煉金"], "lg": 3.0542, "elo": 2031, "rec": "5W-0L", "pts": 29, "mpts": 30, "dpts": 15, "afk": false, "afkr": ""}, {"r": 5, "n": "Relentless", "g": "D", "qs": 143, "occs": ["賢者", "法師", "補師", "流氓", "煉金", "舞孃", "德魯伊", "詩人"], "lg": 3.0935, "elo": 2037, "rec": "5W-0L", "pts": 30, "mpts": 30, "dpts": 15, "afk": false, "afkr": ""}, {"r": 6, "n": "月喵美而美", "g": "C", "qs": 143, "occs": ["法師", "刺客", "補師", "賢者", "詩人", "煉金", "騎士", "德魯伊"], "lg": 2.6076, "elo": 1953, "rec": "6W-0L", "pts": 28, "mpts": 30, "dpts": 14, "afk": false, "afkr": ""}, {"r": 7, "n": "ป่วนปาร์ตี้วห์", "g": "B", "qs": 143, "occs": ["武僧", "法師", "煉金", "詩人", "德魯伊", "騎士", "補師", "賢者"], "lg": 2.0333, "elo": 1853, "rec": "4W-2L", "pts": 21, "mpts": 30, "dpts": 9, "afk": false, "afkr": ""}, {"r": 8, "n": "ScourgeGPDS", "g": "A", "qs": 140, "occs": ["補師", "騎士", "舞孃", "流氓", "賢者", "煉金", "武僧", "賢者"], "lg": 2.4707, "elo": 1929, "rec": "4W-0L", "pts": 28, "mpts": 30, "dpts": null, "afk": false, "afkr": ""}, {"r": 9, "n": "美而美戰隊", "g": "A", "qs": 140, "occs": ["詩人", "補師", "詩人", "法師", "武僧", "賢者", "騎士", "煉金"], "lg": 2.3021, "elo": 1900, "rec": "5W-1L", "pts": 25, "mpts": 30, "dpts": null, "afk": false, "afkr": ""}, {"r": 10, "n": "PocketMoney", "g": "B", "qs": 138, "occs": ["法師", "流氓", "煉金", "補師", "賢者", "舞孃", "流氓", "德魯伊"], "lg": -1.702, "elo": 1204, "rec": "0W-6L", "pts": 0, "mpts": 30, "dpts": 0, "afk": true, "afkr": "小組累積 0 分 (0/30 小局)"}, {"r": 11, "n": "EXP2U_MBx", "g": "C", "qs": 137, "occs": ["煉金", "詩人", "補師", "法師", "賢者", "流氓", "流氓", "騎士"], "lg": 1.5417, "elo": 1768, "rec": "4W-2L", "pts": 20, "mpts": 30, "dpts": 9, "afk": false, "afkr": ""}, {"r": 12, "n": "ต่างดาวอีสาน", "g": "D", "qs": 136, "occs": ["補師", "騎士", "詩人", "德魯伊", "賢者", "賢者", "法師", "流氓"], "lg": 1.4089, "elo": 1745, "rec": "5W-1L", "pts": 20, "mpts": 30, "dpts": 7, "afk": false, "afkr": ""}, {"r": 13, "n": "วายร้าย", "g": "D", "qs": 134, "occs": ["刺客", "補師", "法師", "賢者", "詩人", "流氓", "騎士", "德魯伊"], "lg": 0.9112, "elo": 1658, "rec": "2W-3L", "pts": 15, "mpts": 30, "dpts": 8, "afk": false, "afkr": ""}, {"r": 14, "n": "BagongMundo", "g": "C", "qs": 134, "occs": ["詩人", "補師", "武僧", "法師", "流氓", "刺客", "德魯伊", "騎士"], "lg": 1.3402, "elo": 1733, "rec": "4W-2L", "pts": 20, "mpts": 30, "dpts": 9, "afk": false, "afkr": ""}, {"r": 15, "n": "ไม่นอ", "g": "B", "qs": 134, "occs": ["詩人", "賢者", "舞孃", "法師", "騎士", "賢者", "賢者", "詩人"], "lg": -1.903, "elo": 1169, "rec": "0W-6L", "pts": 0, "mpts": 30, "dpts": 0, "afk": true, "afkr": "小組累積 0 分 (0/30 小局)"}, {"r": 16, "n": "เต็มหน้า", "g": "A", "qs": 133, "occs": ["刺客", "補師", "賢者", "法師", "詩人", "賢者", "鐵匠", "煉金"], "lg": -1.1329, "elo": 1303, "rec": "0W-6L", "pts": 2, "mpts": 30, "dpts": null, "afk": true, "afkr": "前段種子 #16 連敗 (0W-6L)"}, {"r": 17, "n": "窩在被子裡", "g": "A", "qs": 132, "occs": ["煉金", "賢者", "賢者", "法師", "補師", "舞孃", "刺客", "騎士"], "lg": 1.3161, "elo": 1729, "rec": "3W-2L", "pts": 19, "mpts": 30, "dpts": null, "afk": false, "afkr": ""}, {"r": 18, "n": "ThriveX", "g": "B", "qs": 131, "occs": ["賢者", "舞孃", "騎士", "法師", "詩人", "騎士", "煉金", "補師"], "lg": 1.6034, "elo": 1779, "rec": "6W-0L", "pts": 24, "mpts": 30, "dpts": 13, "afk": false, "afkr": ""}, {"r": 19, "n": "ikuikuiku", "g": "C", "qs": 131, "occs": ["德魯伊", "舞孃", "補師", "法師", "詩人", "流氓", "騎士", "賢者"], "lg": 1.5921, "elo": 1777, "rec": "5W-1L", "pts": 25, "mpts": 30, "dpts": 11, "afk": false, "afkr": ""}, {"r": 20, "n": "EXODIAC", "g": "D", "qs": 131, "occs": ["詩人", "德魯伊", "刺客", "賢者", "騎士", "法師", "舞孃", "補師"], "lg": 0.6618, "elo": 1615, "rec": "5W-1L", "pts": 16, "mpts": 30, "dpts": 8, "afk": false, "afkr": ""}, {"r": 21, "n": "Lookchoup", "g": "D", "qs": 131, "occs": ["法師", "流氓", "詩人", "賢者", "補師", "舞孃", "法師", "詩人"], "lg": 0.6979, "elo": 1621, "rec": "4W-2L", "pts": 17, "mpts": 30, "dpts": 10, "afk": false, "afkr": ""}, {"r": 22, "n": "TeamThree", "g": "C", "qs": 130, "occs": ["流氓", "煉金", "詩人", "補師", "賢者", "法師", "武僧", "德魯伊"], "lg": 1.0943, "elo": 1690, "rec": "6W-0L", "pts": 29, "mpts": 30, "dpts": 15, "afk": false, "afkr": ""}, {"r": 23, "n": "วอร์มีเธอ", "g": "B", "qs": 130, "occs": ["賢者", "補師", "法師", "德魯伊", "詩人", "流氓", "煉金", "賢者"], "lg": 0.6905, "elo": 1620, "rec": "4W-2L", "pts": 21, "mpts": 30, "dpts": 10, "afk": false, "afkr": ""}, {"r": 24, "n": "มองดูปูนา", "g": "A", "qs": 130, "occs": ["法師", "騎士", "流氓", "賢者", "德魯伊", "補師", "詩人", "詩人"], "lg": -0.5214, "elo": 1409, "rec": "0W-2L", "pts": 3, "mpts": 30, "dpts": null, "afk": false, "afkr": ""}, {"r": 25, "n": "8ปีที่ดูไบ", "g": "A", "qs": 130, "occs": ["詩人", "賢者", "法師", "補師", "武僧", "武僧", "流氓", "賢者"], "lg": 0.9444, "elo": 1664, "rec": "4W-0L", "pts": 21, "mpts": 30, "dpts": null, "afk": false, "afkr": ""}, {"r": 26, "n": "GODMODE", "g": "B", "qs": 130, "occs": ["法師", "補師", "詩人", "武僧", "騎士", "賢者", "詩人", "舞孃"], "lg": 0.6416, "elo": 1611, "rec": "4W-2L", "pts": 18, "mpts": 30, "dpts": 8, "afk": false, "afkr": ""}, {"r": 27, "n": "FiestAByDan8", "g": "C", "qs": 130, "occs": ["詩人", "法師", "舞孃", "補師", "煉金", "武僧", "賢者", "法師"], "lg": -0.0099, "elo": 1498, "rec": "1W-5L", "pts": 6, "mpts": 30, "dpts": 2, "afk": false, "afkr": ""}, {"r": 28, "n": "1COR1557", "g": "D", "qs": 129, "occs": ["補師", "賢者", "賢者", "騎士", "武僧", "德魯伊", "法師", "詩人"], "lg": -2.2633, "elo": 1107, "rec": "0W-6L", "pts": 0, "mpts": 30, "dpts": 0, "afk": true, "afkr": "小組累積 0 分 (0/30 小局)"}, {"r": 29, "n": "さようなら", "g": "D", "qs": 129, "occs": ["補師", "詩人", "詩人", "煉金", "德魯伊", "賢者", "法師", "騎士"], "lg": 0.6803, "elo": 1618, "rec": "2W-3L", "pts": 20, "mpts": 30, "dpts": 12, "afk": false, "afkr": ""}, {"r": 30, "n": "อดีตเบต้าเทสเตอร์", "g": "C", "qs": 129, "occs": ["法師", "補師", "賢者", "煉金", "騎士", "騎士", "詩人", "詩人"], "lg": 0.9872, "elo": 1671, "rec": "4W-2L", "pts": 18, "mpts": 30, "dpts": 7, "afk": false, "afkr": ""}, {"r": 31, "n": "เบิดคำสิเว้า", "g": "B", "qs": 129, "occs": ["法師", "騎士", "德魯伊", "賢者", "補師", "騎士", "詩人", "舞孃"], "lg": -0.3932, "elo": 1432, "rec": "1W-5L", "pts": 13, "mpts": 30, "dpts": 7, "afk": false, "afkr": ""}, {"r": 32, "n": "KxKxK", "g": "A", "qs": 129, "occs": ["補師", "法師", "德魯伊", "賢者", "詩人", "流氓", "法師", "武僧"], "lg": 0.6837, "elo": 1619, "rec": "4W-2L", "pts": 18, "mpts": 30, "dpts": null, "afk": false, "afkr": ""}, {"r": 33, "n": "ROCKETEERS", "g": "A", "qs": 128, "occs": ["煉金", "賢者", "武僧", "詩人", "補師", "流氓", "詩人", "煉金"], "lg": -0.1218, "elo": 1479, "rec": "3W-2L", "pts": 13, "mpts": 30, "dpts": null, "afk": false, "afkr": ""}, {"r": 34, "n": "น้องน้อนน้อว", "g": "B", "qs": 128, "occs": ["補師", "舞孃", "法師", "流氓", "補師", "流氓", "武僧", "詩人"], "lg": -0.1988, "elo": 1465, "rec": "3W-3L", "pts": 15, "mpts": 30, "dpts": 9, "afk": false, "afkr": ""}, {"r": 35, "n": "SUMANRIDER", "g": "C", "qs": 128, "occs": ["煉金", "詩人", "法師", "武僧", "補師", "騎士", "詩人"], "lg": -0.1226, "elo": 1479, "rec": "3W-3L", "pts": 11, "mpts": 30, "dpts": 5, "afk": false, "afkr": ""}, {"r": 36, "n": "หยางตือฉุ่น", "g": "D", "qs": 128, "occs": ["流氓", "補師", "舞孃", "賢者", "詩人", "騎士", "流氓", "法師"], "lg": 0.2039, "elo": 1535, "rec": "3W-2L", "pts": 19, "mpts": 30, "dpts": 6, "afk": false, "afkr": ""}, {"r": 37, "n": "整群都開牛", "g": "D", "qs": 128, "occs": ["流氓", "德魯伊", "補師", "詩人", "詩人", "煉金", "騎士", "法師"], "lg": 0.2038, "elo": 1535, "rec": "4W-1L", "pts": 17, "mpts": 30, "dpts": 8, "afk": false, "afkr": ""}, {"r": 38, "n": "ทดสอบสังคม", "g": "C", "qs": 127, "occs": ["刺客", "騎士", "賢者", "德魯伊", "詩人", "補師", "詩人", "流氓"], "lg": 0.0657, "elo": 1511, "rec": "4W-2L", "pts": 18, "mpts": 30, "dpts": 9, "afk": false, "afkr": ""}, {"r": 39, "n": "今夜不准睡♡", "g": "B", "qs": 127, "occs": ["詩人", "補師", "賢者", "法師", "騎士", "流氓", "法師", "煉金"], "lg": 0.6153, "elo": 1607, "rec": "6W-0L", "pts": 21, "mpts": 30, "dpts": 12, "afk": false, "afkr": ""}, {"r": 40, "n": "PASOKKAYA?", "g": "A", "qs": 127, "occs": ["煉金", "德魯伊", "補師", "法師", "賢者", "騎士", "補師", "詩人"], "lg": 0.5089, "elo": 1588, "rec": "4W-1L", "pts": 23, "mpts": 30, "dpts": null, "afk": false, "afkr": ""}, {"r": 41, "n": "虎王明星隊", "g": "A", "qs": 127, "occs": ["武僧", "法師", "舞孃", "詩人", "補師", "騎士", "補師", "德魯伊"], "lg": 0.0472, "elo": 1508, "rec": "2W-3L", "pts": 15, "mpts": 30, "dpts": null, "afk": false, "afkr": ""}, {"r": 42, "n": "XLB", "g": "B", "qs": 127, "occs": ["賢者", "詩人", "法師", "補師", "刺客", "流氓", "補師", "舞孃"], "lg": -0.1317, "elo": 1477, "rec": "3W-3L", "pts": 17, "mpts": 30, "dpts": 7, "afk": false, "afkr": ""}, {"r": 43, "n": "虎王國小南波萬", "g": "C", "qs": 127, "occs": ["法師", "補師", "德魯伊", "詩人", "煉金", "騎士", "煉金"], "lg": -0.0686, "elo": 1488, "rec": "2W-4L", "pts": 16, "mpts": 30, "dpts": 7, "afk": false, "afkr": ""}, {"r": 44, "n": "TNBRS", "g": "D", "qs": 127, "occs": ["賢者", "詩人", "補師", "法師", "詩人", "賢者", "法師", "流氓"], "lg": -0.2727, "elo": 1453, "rec": "3W-3L", "pts": 15, "mpts": 30, "dpts": 10, "afk": false, "afkr": ""}, {"r": 45, "n": "SPKL", "g": "D", "qs": 127, "occs": ["法師", "詩人", "詩人", "補師", "德魯伊", "武僧", "補師", "騎士"], "lg": -0.5622, "elo": 1402, "rec": "2W-4L", "pts": 10, "mpts": 30, "dpts": 5, "afk": false, "afkr": ""}, {"r": 46, "n": "ขุดทอง", "g": "C", "qs": 127, "occs": ["補師", "詩人", "法師", "德魯伊", "賢者", "德魯伊", "煉金", "法師"], "lg": -2.7355, "elo": 1025, "rec": "0W-6L", "pts": 2, "mpts": 30, "dpts": 0, "afk": true, "afkr": "最新一輪 0 得分 (+0/15 小局)"}, {"r": 47, "n": "憨仔小窩", "g": "B", "qs": 126, "occs": ["騎士", "賢者", "法師", "流氓", "德魯伊", "舞孃", "補師", "詩人"], "lg": -0.3822, "elo": 1434, "rec": "2W-4L", "pts": 12, "mpts": 30, "dpts": 10, "afk": false, "afkr": ""}, {"r": 48, "n": "Deicidium", "g": "A", "qs": 126, "occs": ["法師", "補師", "煉金", "賢者", "武僧", "舞孃", "刺客", "詩人"], "lg": 0.0459, "elo": 1508, "rec": "3W-3L", "pts": 20, "mpts": 30, "dpts": null, "afk": false, "afkr": ""}, {"r": 49, "n": "SyndicateID", "g": "A", "qs": 126, "occs": ["賢者", "詩人", "補師", "詩人", "補師", "騎士", "法師", "騎士"], "lg": -0.3791, "elo": 1434, "rec": "1W-4L", "pts": 10, "mpts": 30, "dpts": null, "afk": false, "afkr": ""}, {"r": 50, "n": "DontAskWhy", "g": "B", "qs": 126, "occs": ["煉金", "刺客", "補師", "十字", "法師", "詩人", "德魯伊", "流氓"], "lg": 0.1992, "elo": 1535, "rec": "5W-1L", "pts": 25, "mpts": 30, "dpts": 11, "afk": false, "afkr": ""}, {"r": 51, "n": "JAVAGLITCH", "g": "C", "qs": 126, "occs": ["煉金", "詩人", "補師", "賢者", "騎士", "補師", "法師", "刺客"], "lg": -1.1075, "elo": 1308, "rec": "0W-6L", "pts": 3, "mpts": 30, "dpts": 1, "afk": false, "afkr": ""}, {"r": 52, "n": "露西法", "g": "D", "qs": 125, "occs": ["賢者", "法師", "煉金", "補師", "舞孃", "流氓", "德魯伊", "煉金"], "lg": -0.1708, "elo": 1470, "rec": "3W-2L", "pts": 20, "mpts": 30, "dpts": 10, "afk": false, "afkr": ""}, {"r": 53, "n": "七色戰隊", "g": "D", "qs": 125, "occs": ["流氓", "法師", "補師", "詩人", "煉金", "賢者", "武僧"], "lg": 0.0261, "elo": 1505, "rec": "4W-2L", "pts": 16, "mpts": 30, "dpts": 10, "afk": false, "afkr": ""}, {"r": 54, "n": "วอมีเทอ", "g": "C", "qs": 125, "occs": ["賢者", "十字", "法師", "騎士", "補師", "舞孃", "德魯伊", "詩人"], "lg": -0.0639, "elo": 1489, "rec": "5W-1L", "pts": 18, "mpts": 30, "dpts": 10, "afk": false, "afkr": ""}, {"r": 55, "n": "月貓美而美", "g": "B", "qs": 125, "occs": ["補師", "詩人", "十字", "德魯伊", "賢者", "騎士", "煉金", "法師"], "lg": -0.4576, "elo": 1421, "rec": "2W-4L", "pts": 14, "mpts": 30, "dpts": 5, "afk": false, "afkr": ""}, {"r": 56, "n": "桃子園", "g": "A", "qs": 125, "occs": ["詩人", "法師", "武僧", "賢者", "煉金", "騎士", "詩人", "煉金"], "lg": 0.0233, "elo": 1504, "rec": "4W-1L", "pts": 21, "mpts": 30, "dpts": null, "afk": false, "afkr": ""}, {"r": 57, "n": "GreenPotato", "g": "A", "qs": 125, "occs": ["流氓", "補師", "賢者", "法師", "詩人", "詩人", "武僧", "武僧"], "lg": -0.0933, "elo": 1484, "rec": "3W-1L", "pts": 19, "mpts": 30, "dpts": null, "afk": false, "afkr": ""}, {"r": 58, "n": "AFKENJOYERS", "g": "B", "qs": 125, "occs": ["補師", "舞孃", "法師", "賢者", "詩人", "流氓", "詩人", "騎士"], "lg": -0.5427, "elo": 1406, "rec": "3W-3L", "pts": 16, "mpts": 30, "dpts": 11, "afk": false, "afkr": ""}, {"r": 59, "n": "小羔羊吃豆芽菜", "g": "C", "qs": 125, "occs": ["補師", "舞孃", "賢者", "賢者", "流氓", "詩人", "法師"], "lg": -0.1959, "elo": 1466, "rec": "5W-1L", "pts": 24, "mpts": 30, "dpts": 15, "afk": false, "afkr": ""}, {"r": 60, "n": "Sentry", "g": "D", "qs": 124, "occs": ["詩人", "流氓", "煉金", "流氓", "德魯伊", "法師", "補師", "流氓"], "lg": 0.0492, "elo": 1509, "rec": "3W-2L", "pts": 21, "mpts": 30, "dpts": 13, "afk": false, "afkr": ""}, {"r": 61, "n": "輕描淡寫", "g": "D", "qs": 124, "occs": ["武僧", "補師", "法師", "煉金", "詩人", "賢者", "詩人", "流氓"], "lg": -0.7942, "elo": 1362, "rec": "3W-3L", "pts": 14, "mpts": 30, "dpts": 2, "afk": false, "afkr": ""}, {"r": 62, "n": "AFTERMIDNIGHT", "g": "C", "qs": 124, "occs": ["詩人", "賢者", "法師", "補師", "德魯伊", "刺客", "武僧", "騎士"], "lg": -0.8897, "elo": 1345, "rec": "1W-5L", "pts": 9, "mpts": 30, "dpts": 7, "afk": false, "afkr": ""}, {"r": 63, "n": "老爺當路石羽霸", "g": "B", "qs": 124, "occs": ["法師", "補師", "德魯伊", "武僧", "舞孃", "賢者", "騎士", "流氓"], "lg": -0.8227, "elo": 1357, "rec": "3W-3L", "pts": 16, "mpts": 30, "dpts": 6, "afk": false, "afkr": ""}, {"r": 64, "n": "Team1234", "g": "A", "qs": 124, "occs": ["德魯伊", "補師", "賢者", "流氓", "舞孃", "詩人", "法師", "補師"], "lg": -1.1802, "elo": 1295, "rec": "0W-4L", "pts": 5, "mpts": 30, "dpts": null, "afk": false, "afkr": ""}, {"r": 65, "n": "問欽答逼也會贏", "g": "A", "qs": 124, "occs": ["法師", "德魯伊", "舞孃", "賢者", "補師", "詩人", "流氓"], "lg": -0.8148, "elo": 1358, "rec": "0W-3L", "pts": 10, "mpts": 30, "dpts": null, "afk": false, "afkr": ""}, {"r": 66, "n": "Bellitubies", "g": "B", "qs": 124, "occs": ["法師", "舞孃", "賢者", "補師", "詩人", "德魯伊", "流氓", "補師"], "lg": -0.8122, "elo": 1359, "rec": "3W-3L", "pts": 18, "mpts": 30, "dpts": 10, "afk": false, "afkr": ""}, {"r": 67, "n": "狗不理義氣嗆打", "g": "C", "qs": 124, "occs": ["煉金", "法師", "詩人", "流氓", "賢者", "補師", "舞孃", "德魯伊"], "lg": -0.8326, "elo": 1355, "rec": "2W-4L", "pts": 10, "mpts": 30, "dpts": 5, "afk": false, "afkr": ""}, {"r": 68, "n": "廬山昇龍霸", "g": "D", "qs": 124, "occs": ["煉金", "法師", "賢者", "補師", "補師", "騎士", "法師", "流氓"], "lg": -0.6589, "elo": 1386, "rec": "4W-2L", "pts": 14, "mpts": 30, "dpts": 6, "afk": false, "afkr": ""}, {"r": 69, "n": "Bura", "g": "D", "qs": 124, "occs": ["十字", "詩人", "補師", "德魯伊", "流氓", "賢者", "法師", "煉金"], "lg": 0.0086, "elo": 1501, "rec": "3W-2L", "pts": 20, "mpts": 30, "dpts": 8, "afk": false, "afkr": ""}, {"r": 70, "n": "TeamAvatar", "g": "C", "qs": 124, "occs": ["法師", "煉金", "流氓", "補師", "賢者", "補師", "賢者", "詩人"], "lg": -0.7569, "elo": 1369, "rec": "4W-2L", "pts": 18, "mpts": 30, "dpts": 9, "afk": false, "afkr": ""}, {"r": 71, "n": "小吃店", "g": "B", "qs": 123, "occs": ["鐵匠", "補師", "補師", "賢者", "詩人", "煉金", "流氓", "賢者"], "lg": -0.4192, "elo": 1427, "rec": "4W-2L", "pts": 17, "mpts": 30, "dpts": 8, "afk": false, "afkr": ""}, {"r": 72, "n": "ศรราม น้ำเพชร", "g": "A", "qs": 123, "occs": ["賢者", "法師", "補師", "流氓", "詩人", "煉金", "德魯伊", "武僧"], "lg": -1.3634, "elo": 1263, "rec": "1W-4L", "pts": 6, "mpts": 30, "dpts": null, "afk": false, "afkr": ""}, {"r": 73, "n": "HKK", "g": "A", "qs": 123, "occs": ["詩人", "賢者", "補師", "法師", "舞孃", "武僧", "賢者"], "lg": -1.4534, "elo": 1248, "rec": "0W-2L", "pts": 6, "mpts": 30, "dpts": null, "afk": false, "afkr": ""}, {"r": 74, "n": "sumsum", "g": "B", "qs": 123, "occs": ["補師", "流氓", "詩人", "賢者", "流氓", "補師"], "lg": -0.3671, "elo": 1436, "rec": "3W-3L", "pts": 20, "mpts": 30, "dpts": 14, "afk": false, "afkr": ""}, {"r": 75, "n": "หมาโฮ่ง", "g": "C", "qs": 123, "occs": ["流氓", "賢者", "詩人", "補師", "舞孃", "煉金", "流氓", "騎士"], "lg": -1.2734, "elo": 1279, "rec": "1W-5L", "pts": 9, "mpts": 30, "dpts": 3, "afk": false, "afkr": ""}, {"r": 76, "n": "太子隊", "g": "D", "qs": 123, "occs": ["賢者", "補師", "賢者", "舞孃", "法師", "騎士", "騎士", "煉金"], "lg": -1.3027, "elo": 1274, "rec": "1W-5L", "pts": 8, "mpts": 30, "dpts": 5, "afk": false, "afkr": ""}, {"r": 77, "n": "我們沒有十字軍", "g": "D", "qs": 123, "occs": ["德魯伊", "騎士", "舞孃", "詩人", "補師", "賢者", "法師", "流氓"], "lg": -1.0731, "elo": 1314, "rec": "1W-4L", "pts": 8, "mpts": 30, "dpts": 6, "afk": false, "afkr": ""}, {"r": 78, "n": "Luckywin", "g": "C", "qs": 123, "occs": ["賢者", "煉金", "騎士", "舞孃", "流氓", "流氓", "補師", "法師"], "lg": -2.8329, "elo": 1008, "rec": "1W-5L", "pts": 5, "mpts": 30, "dpts": 0, "afk": true, "afkr": "最新一輪 0 得分 (+0/15 小局)"}, {"r": 79, "n": "狗哥汪汪隊", "g": "B", "qs": 123, "occs": ["煉金", "賢者", "補師", "舞孃", "德魯伊", "流氓", "德魯伊", "法師"], "lg": -1.7461, "elo": 1197, "rec": "1W-5L", "pts": 6, "mpts": 30, "dpts": 5, "afk": false, "afkr": ""}, {"r": 80, "n": "微課天花板", "g": "A", "qs": 123, "occs": ["賢者", "法師", "流氓", "補師", "詩人", "德魯伊", "法師", "武僧"], "lg": -1.4904, "elo": 1241, "rec": "0W-4L", "pts": 2, "mpts": 30, "dpts": null, "afk": false, "afkr": ""}, {"r": 81, "n": "YES", "g": "A", "qs": 123, "occs": ["賢者", "武僧", "德魯伊", "補師", "詩人", "舞孃", "鐵匠", "補師"], "lg": -0.9743, "elo": 1331, "rec": "1W-3L", "pts": 11, "mpts": 30, "dpts": null, "afk": false, "afkr": ""}, {"r": 82, "n": "AguilaGlass", "g": "B", "qs": 122, "occs": ["舞孃", "煉金", "詩人", "法師", "刺客", "騎士", "武僧", "補師"], "lg": -1.22, "elo": 1288, "rec": "2W-4L", "pts": 7, "mpts": 30, "dpts": 1, "afk": false, "afkr": ""}, {"r": 83, "n": "เอาเลยอะไรก็ได้", "g": "C", "qs": 122, "occs": ["騎士", "補師", "煉金", "賢者", "詩人", "十字", "法師", "流氓"], "lg": -1.3322, "elo": 1269, "rec": "1W-5L", "pts": 7, "mpts": 30, "dpts": 5, "afk": false, "afkr": ""}, {"r": 84, "n": "หลีห่วง", "g": "D", "qs": 122, "occs": ["刺客", "法師", "賢者", "詩人", "舞孃", "流氓", "煉金", "補師"], "lg": -1.9272, "elo": 1165, "rec": "0W-5L", "pts": 1, "mpts": 30, "dpts": 1, "afk": false, "afkr": ""}, {"r": 85, "n": "TimbaGaming", "g": "D", "qs": 121, "occs": ["德魯伊", "舞孃", "補師", "賢者", "詩人", "騎士", "德魯伊", "煉金"], "lg": -0.7945, "elo": 1362, "rec": "1W-4L", "pts": 14, "mpts": 30, "dpts": 6, "afk": false, "afkr": ""}, {"r": 86, "n": "GengSolo", "g": "C", "qs": 121, "occs": ["德魯伊", "詩人", "賢者", "補師", "流氓", "補師", "法師", "賢者"], "lg": -1.1715, "elo": 1296, "rec": "2W-4L", "pts": 11, "mpts": 30, "dpts": 8, "afk": false, "afkr": ""}, {"r": 87, "n": "We`Can`Win", "g": "B", "qs": 121, "occs": ["賢者", "武僧", "法師", "詩人", "詩人", "流氓", "法師", "補師"], "lg": -3.3523, "elo": 918, "rec": "1W-5L", "pts": 4, "mpts": 30, "dpts": 0, "afk": true, "afkr": "最新一輪 0 得分 (+0/15 小局)"}, {"r": 88, "n": "時光旅行團", "g": "A", "qs": 121, "occs": ["法師", "德魯伊", "詩人", "補師", "流氓", "補師", "賢者", "煉金"], "lg": -0.3481, "elo": 1440, "rec": "2W-0L", "pts": 21, "mpts": 30, "dpts": null, "afk": false, "afkr": ""}, {"r": 89, "n": "AnimalWillDo", "g": "A", "qs": 121, "occs": ["賢者", "詩人", "法師", "補師", "騎士", "詩人", "武僧", "舞孃"], "lg": -1.11, "elo": 1307, "rec": "2W-4L", "pts": 11, "mpts": 30, "dpts": null, "afk": false, "afkr": ""}, {"r": 90, "n": "6amInwza", "g": "B", "qs": 121, "occs": ["舞孃", "法師", "補師", "煉金", "流氓", "詩人", "補師", "補師"], "lg": -1.4088, "elo": 1255, "rec": "3W-3L", "pts": 10, "mpts": 30, "dpts": 5, "afk": false, "afkr": ""}, {"r": 91, "n": "HelloMyNameIs", "g": "C", "qs": 121, "occs": ["舞孃", "詩人", "煉金", "補師", "法師", "騎士", "補師", "煉金"], "lg": -0.6846, "elo": 1381, "rec": "4W-2L", "pts": 19, "mpts": 30, "dpts": 12, "afk": false, "afkr": ""}, {"r": 92, "n": "Luna.exe", "g": "D", "qs": 121, "occs": ["德魯伊", "法師", "補師", "賢者", "詩人", "詩人", "刺客", "騎士"], "lg": -1.2271, "elo": 1287, "rec": "3W-3L", "pts": 13, "mpts": 30, "dpts": 7, "afk": false, "afkr": ""}, {"r": 93, "n": "草豬包", "g": "D", "qs": 121, "occs": ["賢者", "補師", "德魯伊", "賢者", "武僧", "詩人", "煉金", "德魯伊"], "lg": -1.9906, "elo": 1154, "rec": "0W-6L", "pts": 3, "mpts": 30, "dpts": 2, "afk": false, "afkr": ""}, {"r": 94, "n": "APOCALYPSE", "g": "C", "qs": 120, "occs": ["法師", "補師", "煉金", "舞孃", "賢者", "詩人", "詩人"], "lg": -2.0748, "elo": 1140, "rec": "1W-5L", "pts": 8, "mpts": 30, "dpts": 5, "afk": false, "afkr": ""}, {"r": 95, "n": "Aesir", "g": "B", "qs": 120, "occs": ["賢者", "補師", "詩人", "詩人", "法師", "煉金", "騎士", "流氓"], "lg": -1.127, "elo": 1304, "rec": "3W-3L", "pts": 17, "mpts": 30, "dpts": 6, "afk": false, "afkr": ""}, {"r": 96, "n": "Ragnarok", "g": "A", "qs": 120, "occs": ["德魯伊", "舞孃", "詩人", "武僧", "賢者", "補師", "法師", "刺客"], "lg": -0.7316, "elo": 1373, "rec": "4W-2L", "pts": 22, "mpts": 30, "dpts": null, "afk": false, "afkr": ""}]};
+const BY_RANK = {};
+DATA.teams.forEach(t => { BY_RANK[t.r] = t; });
+let activeGroup = "ALL";
+
+function switchTab(t) {
+  document.getElementById("tabBtnCalc").classList.toggle("active", t === "calc");
+  document.getElementById("tabBtnRank").classList.toggle("active", t === "rank");
+  document.getElementById("paneCalc").style.display = t === "calc" ? "block" : "none";
+  document.getElementById("paneRank").style.display = t === "rank" ? "block" : "none";
+}
+
+function compOdds(o) {
+  const v = Math.max(1.25, Math.min(5.0, Number(o) || 2.0));
+  const inv = Math.max(0.20, Math.min(0.80, 1.0 - 1.0 / v));
+  return Math.max(1.25, Math.min(5.0, Math.round((1.0 / inv) * 100) / 100));
+}
+
+function optIntBet(rawBet, odds, maxBet) {
+  const cap = Math.max(1, Math.floor(maxBet));
+  const minB = Math.min(cap, 12);
+  const target = Math.max(minB, Math.min(cap, Math.round(rawBet)));
+  let bestB = target, bestScore = -1e9;
+  for (let b = Math.max(minB, target - 5); b <= Math.min(cap, target + 3); b++) {
+    const pay = Math.floor(b * odds + 1e-9);
+    const sc = (pay / b) - 0.00015 * Math.abs(b - target);
+    if (sc > bestScore) { bestScore = sc; bestB = b; }
+  }
+  const pay = Math.floor(bestB * odds + 1e-9);
+  return { bet: bestB, pay, net: pay - bestB, loss: Math.max(0, bestB * odds - pay) };
+}
+
+function populateSelects() {
+  const sr = document.getElementById("selRed");
+  const sb = document.getElementById("selBlue");
+  const prevR = Number(sr.value) || 1;
+  const prevB = Number(sb.value) || 8;
+  const list = DATA.teams.filter(t => activeGroup === "ALL" || t.g === activeGroup);
+  const htmlOpts = list.map(t => {
+    const afkTxt = t.afk ? " ⚠️棄賽高危" : "";
+    return `<option value="${t.r}">#${String(t.r).padStart(2,'0')} [${t.g}組] ${t.n} (Elo ${t.elo} | ${t.rec})${afkTxt}</option>`;
+  }).join("");
+  sr.innerHTML = htmlOpts;
+  sb.innerHTML = htmlOpts;
+  sr.value = list.some(t => t.r === prevR) ? prevR : list[0].r;
+  sb.value = list.some(t => t.r === prevB && t.r !== Number(sr.value)) ? prevB : (list[1] ? list[1].r : list[0].r);
+  recalc();
+}
+
+function renderTeamMeta(t) {
+  if (!t) return "";
+  const ptsTxt = t.pts !== null && t.pts !== undefined ? ` ｜ 小組累積小分 <b>${t.pts}/${t.mpts}</b>` + (t.dpts !== null && t.dpts !== undefined ? ` (近輪 +${t.dpts})` : "") : "";
+  const afkHtml = t.afk ? `<div class="afk-badge">⚠️ 疑似棄賽／高風險：${t.afkr || "連敗或0分"}</div>` : "";
+  return `預賽 #${t.r} (${t.qs}分) ｜ 戰力 Elo <b>${t.elo}</b> ｜ 戰績 <b>${t.rec}</b>${ptsTxt}<br>陣容：${(t.occs || []).join(" / ")}${afkHtml}`;
+}
+
+function recalc() {
+  const rr = Number(document.getElementById("selRed").value);
+  const br = Number(document.getElementById("selBlue").value);
+  const rt = BY_RANK[rr], bt = BY_RANK[br];
+  if (!rt || !bt) return;
+  document.getElementById("metaRed").innerHTML = renderTeamMeta(rt);
+  document.getElementById("metaBlue").innerHTML = renderTeamMeta(bt);
+
+  const ro = Math.max(1.25, Math.min(5.0, Number(document.getElementById("inpRedOdds").value) || 2.0));
+  const bo = Math.max(1.25, Math.min(5.0, Number(document.getElementById("inpBlueOdds").value) || 2.0));
+  const bank = Math.max(1, Number(document.getElementById("inpBankroll").value) || 374);
+  try { localStorage.setItem("valkyrie_bet_bankroll", String(bank)); } catch (_) {}
+  const strat = document.getElementById("selStrategy").value;
+
+  const diff = Math.max(-6, Math.min(6, rt.lg - bt.lg));
+  const pR = 1.0 / (1.0 + Math.exp(-diff));
+  const pB = 1.0 - pR;
+  const evR = pR * ro - 1.0;
+  const evB = pB * bo - 1.0;
+
+  const pctR = (pR * 100).toFixed(1), pctB = (pB * 100).toFixed(1);
+  document.getElementById("lblRedProb").textContent = `🔴 ${rt.n} ${pctR}%`;
+  document.getElementById("lblBlueProb").textContent = `🔵 ${bt.n} ${pctB}%`;
+  document.getElementById("barRed").style.width = `${Math.max(8, Math.min(92, pR * 100))}%`;
+  document.getElementById("barRed").textContent = `${Math.round(pR * 100)}%`;
+  document.getElementById("barBlue").style.width = `${Math.max(8, Math.min(92, pB * 100))}%`;
+  document.getElementById("barBlue").textContent = `${Math.round(pB * 100)}%`;
+
+  const beR = Math.max(1.25, 1.0 / Math.max(0.05, pR)).toFixed(2);
+  const beB = Math.max(1.25, 1.0 / Math.max(0.05, pB)).toFixed(2);
+  document.getElementById("evCompareLine").innerHTML =
+    `紅方期望值 <b style="color:${evR>0?'#4ade80':'#94a3b8'}">${evR>=0?'+':''}${(evR*100).toFixed(1)}%</b> (兩平 ${beR}x) ｜ ` +
+    `藍方期望值 <b style="color:${evB>0?'#4ade80':'#94a3b8'}">${evB>=0?'+':''}${(evB*100).toFixed(1)}%</b> (兩平 ${beB}x)`;
+
+  const cands = [];
+  if (!rt.afk && evR > 0.03) cands.push(["紅方", rt, pR, ro, evR]);
+  if (!bt.afk && evB > 0.03) cands.push(["藍方", bt, pB, bo, evB]);
+  const box = document.getElementById("recBox");
+  if (rr === br) {
+    box.className = "rec-box rec-skip";
+    box.innerHTML = "請選擇兩支不同的對戰隊伍。";
+    return;
+  }
+  if (!cands.length) {
+    box.className = "rec-box rec-skip";
+    box.innerHTML = "🛑 <b>建議觀望（Pass）</b>：目前賠率下雙方皆無顯著正期望值，或高期望方有棄賽風險。";
+    return;
+  }
+  cands.sort((a, b) => (b[4] * Math.pow(b[2], strat === "safe" ? 1.6 : 0.8)) - (a[4] * Math.pow(a[2], strat === "safe" ? 1.6 : 0.8)));
+  const [sLbl, myT, p, odds, ev] = cands[0];
+  const kelly = Math.max(0, (p * odds - 1) / Math.max(0.05, odds - 1));
+  const pass = strat === "safe" ? ((p >= 0.72 && ev >= 0.06) || (p >= 0.85 && ev >= 0.04))
+             : strat === "value" ? (p >= 0.54 && ev >= 0.16)
+             : (p >= 0.60 && ev >= 0.08);
+  const safeFloor = Math.max(1.25, 1.08 / Math.max(0.05, p)).toFixed(2);
+  const maxW = Math.min(bank, 2000);
+  const frac = strat === "safe" ? (p >= 0.85 ? 0.35 : 0.22) : 0.25;
+  const rawB = Math.round(maxW * Math.min(p >= 0.88 ? 0.85 : 0.60, kelly * frac * 1.6));
+  const opt = optIntBet(Math.max(15, rawB), odds, maxW);
+
+  if (pass) {
+    box.className = "rec-box rec-ok";
+    box.innerHTML =
+      `<div>✅ 推薦押 <b>【${sLbl} #${myT.r} ${myT.n}】</b>（勝率 <b>${(p*100).toFixed(1)}%</b> ｜ 期望報酬 <b>+${(ev*100).toFixed(1)}%</b>）</div>` +
+      `<div style="margin-top:6px">建議下注：<span class="big-bet">${opt.bet} 枚</span> ➔ 若勝領回 <b>${opt.pay}</b> 枚（淨賺 +${opt.net}，捨去損耗 ${opt.loss.toFixed(2)} 枚）</div>` +
+      `<div style="margin-top:6px;font-size:0.82rem;color:#fcd34d">⚠️ 收盤安全底線：回遊戲確認該方賠率 <b>≥ ${safeFloor}x</b> 再送出（低於此值代表被散戶壓爛，請放棄）</div>`;
+  } else {
+    box.className = "rec-box rec-skip";
+    box.innerHTML =
+      `<div>⚠️ <b>微幅正期望但未達當前策略門檻</b>：${sLbl} #${myT.r} ${myT.n} 勝率 ${(p*100).toFixed(1)}%、EV +${(ev*100).toFixed(1)}%。</div>` +
+      `<div style="font-size:0.82rem;color:var(--muted);margin-top:4px">若仍想小試，安全底線賠率為 ≥ ${safeFloor}x。</div>`;
+  }
+}
+
+function renderStandings() {
+  const q = (document.getElementById("rankSearch").value || "").trim().toLowerCase();
+  const g = document.getElementById("rankGrpSel").value;
+  const list = [...DATA.teams]
+    .filter(t => (g === "ALL" || t.g === g) && (!q || String(t.r).includes(q) || t.n.toLowerCase().includes(q)))
+    .sort((a, b) => b.elo - a.elo);
+  document.getElementById("standingsTbl").innerHTML =
+    "<thead><tr><th>戰力序</th><th>組別</th><th>預賽#</th><th>戰隊</th><th>滾動Elo</th><th>戰績</th><th>累積小分</th></tr></thead><tbody>" +
+    list.map((t, i) => `<tr>
+      <td><b>${i+1}</b></td>
+      <td>${t.g}組</td>
+      <td>#${t.r}</td>
+      <td><b>${t.n}</b>${t.afk ? ' <span class="afk-badge">棄賽高危</span>' : ''}</td>
+      <td><b>${t.elo}</b></td>
+      <td>${t.rec}</td>
+      <td>${t.pts !== null && t.pts !== undefined ? t.pts + '/' + t.mpts : '-'}</td>
+    </tr>`).join("") + "</tbody>";
+}
+
+document.querySelectorAll("#grpFilterBar .pill").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll("#grpFilterBar .pill").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    activeGroup = btn.dataset.g;
+    populateSelects();
+  };
+});
+
+document.getElementById("inpRedOdds").oninput = (e) => {
+  const v = Number(e.target.value);
+  if (v >= 1.25 && v <= 5.0) document.getElementById("inpBlueOdds").value = compOdds(v).toFixed(2);
+  recalc();
+};
+document.getElementById("inpBlueOdds").oninput = (e) => {
+  const v = Number(e.target.value);
+  if (v >= 1.25 && v <= 5.0) document.getElementById("inpRedOdds").value = compOdds(v).toFixed(2);
+  recalc();
+};
+["selRed", "selBlue", "inpBankroll", "selStrategy"].forEach(id => {
+  document.getElementById(id).onchange = recalc;
+  document.getElementById(id).oninput = recalc;
+});
+["rankSearch", "rankGrpSel"].forEach(id => {
+  document.getElementById(id).oninput = renderStandings;
+  document.getElementById(id).onchange = renderStandings;
+});
+
+try {
+  const savedB = localStorage.getItem("valkyrie_bet_bankroll");
+  if (savedB && Number(savedB) > 0) document.getElementById("inpBankroll").value = Number(savedB);
+} catch (_) {}
+
+populateSelects();
+renderStandings();
+</script>
+</body>
+</html>
